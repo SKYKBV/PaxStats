@@ -30,8 +30,7 @@ dialog{width:min(520px,92vw);border:0;border-top:5px solid #c99440;border-radius
 <button id="gssend" type="button">ส่งเข้า Google Sheet</button>
 <div id="gsmsg" role="status"></div>
 <details><summary>ตั้งค่าการเชื่อมต่อ (ทำครั้งเดียว)</summary>
-<label>ลิงก์ Web app <input id="gsurl" placeholder="https://script.google.com/macros/s/.../exec"></label>
-<label>รหัสลับ <input id="gskey" type="password"></label></details></section>
+<label>ลิงก์ Web app <input id="gsurl" placeholder="https://script.google.com/macros/s/.../exec"></label></details></section>
 <style>#gs{background:#fff;border-radius:14px;padding:16px;margin:12px 0}#gs h3{margin:0 0 8px}#gs label{display:inline-block;margin:4px 12px 4px 0}#gs input{font:inherit;padding:6px 8px;border:1px solid #bbb;border-radius:6px}#gs details{margin-top:8px}#gsurl{width:min(420px,70vw)}#gsmsg{white-space:pre-line;margin-top:8px}</style>
 <details><summary>ดูยอดทั้งเดือน</summary><div class="g" id="out"></div></details><dialog id="airdlg" class="air" aria-labelledby="airh"><h2 id="airh">✈️ สายการบินที่นำมาคิด</h2><p>ติ๊กรหัสที่ต้องการนับ ใช้กับทั้ง 7 ท่า</p><div id="air"></div><p><input id="new" maxlength="3" placeholder="เช่น WE"><button id="add">เพิ่มรหัส</button></p><form method="dialog"><button>เสร็จแล้ว</button></form></dialog><dialog id="fldlg" aria-labelledby="flh"><h2 id="flh"></h2><p id="flsum"></p><div id="fl"></div><form method="dialog"><button>ปิด</button></form></dialog></main>
 <script>/* xlsx-js-style 1.2.0-beta @ 2022-04-05T01:40:48.447Z */
@@ -186,21 +185,21 @@ addEventListener('drop',async e=>{e.preventDefault();$('drop').classList.remove(
 $('date').value=Object.keys(data).map(k=>k.split('|')[1]).sort().at(-1)||'';draw();
 
 ;(()=>{
-for(const id of ['gsdep','gsarr','gsurl','gskey']){const e=$(id);try{e.value=localStorage.getItem('pax-'+id)||''}catch(x){}e.oninput=()=>{try{localStorage.setItem('pax-'+id,e.value.trim())}catch(x){}}}
+for(const id of ['gsdep','gsarr','gsurl']){const e=$(id);try{e.value=localStorage.getItem('pax-'+id)||''}catch(x){}e.oninput=()=>{try{localStorage.setItem('pax-'+id,e.value.trim())}catch(x){}}}
 let last;
 const sync=()=>{const d=$('date').value;if(d===last)return;last=d;$('gsmsg').textContent='';
  if(!d){$('gsday').value='';return}const n=new Date(d+'T00:00:00Z');n.setUTCDate(n.getUTCDate()+1);$('gsday').value=n.toISOString().slice(0,10)};
 new MutationObserver(sync).observe($('day'),{childList:true,subtree:true,characterData:true});sync();
 $('gssend').onclick=async()=>{
  const say=t=>$('gsmsg').textContent=t,val=id=>$(id).value.trim();
- const d=$('date').value,to=val('gsday'),dep=val('gsdep'),arr=val('gsarr'),url=val('gsurl'),key=val('gskey');
+ const d=$('date').value,to=val('gsday'),dep=val('gsdep'),arr=val('gsarr'),url=val('gsurl');
  const have=AP.filter(([c])=>get(c,d)),miss=AP.filter(([c])=>!get(c,d)).map(a=>a[0]);
  if(!have.length)return say('ไม่มีข้อมูลของวันนี้ให้ส่ง');
  if(!dep||!arr||!to)return say('กรุณากรอกชื่อชีตทั้งสองช่อง และวันที่ที่จะลง');
  if(dep===arr)return say('ชื่อชีตขาออกและขาเข้าต้องไม่ซ้ำกัน');
- if(!url||!key)return say('กรุณากรอกลิงก์ Web app และรหัสลับในส่วนตั้งค่าการเชื่อมต่อ');
+ if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url))return say('ลิงก์ Web app ไม่ถูกต้อง ต้องขึ้นต้นด้วย https://script.google.com และลงท้ายด้วย /exec');
  const values=k=>Object.fromEntries(have.map(([c])=>[c,get(c,d)[k]]));
- const body={key,day:+to.slice(8),targets:[{sheet:dep,values:values('dep')},{sheet:arr,values:values('arr')}]};
+ const body={day:+to.slice(8),targets:[{sheet:dep,values:values('dep')},{sheet:arr,values:values('arr')}]};
  const line=k=>have.map(([c])=>c+' '+get(c,d)[k]).join(', ');
  if(!confirm(`ข้อมูลวันที่ ${thai(d)} จะลงแถว Date ${body.day}\n\n${dep}\n${line('dep')}\n\n${arr}\n${line('arr')}`+(miss.length?`\n\nยังไม่มีข้อมูล (ไม่ส่ง): ${miss.join(', ')}`:'')))return;
  const post=async b=>(await fetch(url,{method:'POST',body:JSON.stringify(b)})).json();
