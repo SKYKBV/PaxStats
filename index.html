@@ -42,8 +42,9 @@ function readBook(X,wb){
   const ws=wb.Sheets[name];if(!ws['!ref'])continue;
   const rg=X.utils.decode_range(ws['!ref']);rg.s={r:0,c:0};
   const rows=X.utils.sheet_to_json(ws,{header:1,raw:true,defval:null,range:rg,blankrows:true});
-  const head=rows.slice(0,6).flat().join(' ');
-  const code=(AP.find(a=>head.includes(a[1]))||[])[0];if(!code)continue;
+  const head=rows.slice(0,6).flat().join(' ').replace(/ฏ/g,'ฎ');
+  const short=[...new Set(head.match(/(?<![A-Z])(PHS|KKC|UBP|NST|URT|TST|KBV)(?![A-Z])/g))];
+  const code=(AP.find(a=>head.includes(a[1]))||[])[0]||(short.length===1?short[0]:null);if(!code)continue;
   if(out.code&&out.code!==code){out.bad.push(['',`ชีต ${name}: เป็นข้อมูลท่าอื่น (${code}) จึงไม่ได้นับ`]);continue}
   let kind,get,date=null;
   if(head.includes('เที่ยวบินที่')){kind='report';get=r=>[num(r[9]),num(r[10])]}
